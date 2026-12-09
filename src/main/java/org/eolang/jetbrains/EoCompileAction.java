@@ -26,7 +26,6 @@ import org.jetbrains.idea.maven.utils.actions.MavenActionUtil;
  * @since 1.0
  * @todo #20:30min Make compile action complete adding remaining compile actions
  *  (assemble, transpile etc.)
- * @todo #20:30min Create tests for the action
  */
 public final class EoCompileAction extends AnAction {
 
@@ -49,6 +48,47 @@ public final class EoCompileAction extends AnAction {
         }
     }
 
+    /**
+     * The EO plugin of the given Maven project, failing when the project
+     * does not configure it.
+     *
+     * @param maven The Maven project
+     * @return The EO plugin
+     */
+    static MavenPlugin plugin(final MavenProject maven) {
+        final MavenPlugin plugin = maven.findPlugin("org.eolang", "eo-maven-plugin");
+        if (plugin == null) {
+            throw new IllegalStateException(
+                "eo-maven-plugin is not configured in your pom.xml, see https://github.com/objectionary/eo/tree/master/eo-maven-plugin"
+            );
+        }
+        return plugin;
+    }
+
+    /**
+     * Runner parameters compiling the EO sources of the given Maven project
+     * with the given EO plugin, enabling and disabling the given explicit
+     * Maven profiles.
+     *
+     * @param maven The Maven project
+     * @param plugin The EO plugin of the project
+     * @param profiles Explicit Maven profiles
+     * @return Maven runner parameters
+     */
+    static MavenRunnerParameters parameters(final MavenProject maven, final MavenPlugin plugin,
+        final MavenExplicitProfiles profiles) {
+        return new MavenRunnerParameters(
+            true,
+            maven.getDirectory(),
+            maven.getFile().getName(),
+            Collections.singletonList(
+                String.format("org.eolang:eo-maven-plugin:%s:register", plugin.getVersion())
+            ),
+            profiles.getEnabledProfiles(),
+            profiles.getDisabledProfiles()
+        );
+    }
+
     private static void performUnsafe(final AnActionEvent action) {
         final DataContext context = action.getDataContext();
         final Project project = MavenActionUtil.getProject(context);
@@ -61,27 +101,12 @@ public final class EoCompileAction extends AnAction {
                 String.format("Set up Maven project for %s", project.getName())
             );
         }
-        final MavenPlugin plugin = maven.findPlugin("org.eolang", "eo-maven-plugin");
-        if (plugin == null) {
-            throw new IllegalStateException(
-                "eo-maven-plugin is not configured in your pom.xml, see https://github.com/objectionary/eo/tree/master/eo-maven-plugin"
-            );
-        }
+        final MavenPlugin plugin = EoCompileAction.plugin(maven);
         final MavenProjectsManager manager = MavenActionUtil.getProjectsManager(context);
         if (manager != null) {
-            final MavenExplicitProfiles profiles = manager.getExplicitProfiles();
             MavenRunConfigurationType.runConfiguration(
                 project,
-                new MavenRunnerParameters(
-                    true,
-                    maven.getDirectory(),
-                    maven.getFile().getName(),
-                    Collections.singletonList(
-                        String.format("org.eolang:eo-maven-plugin:%s:register", plugin.getVersion())
-                    ),
-                    profiles.getEnabledProfiles(),
-                    profiles.getDisabledProfiles()
-                ),
+                EoCompileAction.parameters(maven, plugin, manager.getExplicitProfiles()),
                 null
             );
         }
