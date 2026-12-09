@@ -5,28 +5,28 @@
 package org.eolang.jetbrains;
 
 import com.intellij.testFramework.TestActionEvent;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Tests for {@link org.eolang.jetbrains.EoCompileAction}.
  *
  * @since 1.0
- * @checkstyle ProhibitTestMethodNameCheck (50 lines)
  */
-@SuppressWarnings("PMD.WrongTestAnnotation")
-public final class EoCompileActionTest extends BasePlatformTestCase {
+@ExtendWith(EoFixture.class)
+final class EoCompileActionTest {
 
     /**
      * Missing Maven project must show a notification, not throw.
      */
     @Test
-    public void testNotifiesWhenMavenProjectIsMissing() {
+    void notifiesWhenMavenProjectIsMissing() {
         final EoCompileAction action = new EoCompileAction();
         action.actionPerformed(TestActionEvent.createTestEvent(action));
-        assertNotNull(
-            "Action must stay usable after a failed compile",
-            action.getTemplatePresentation()
+        Assertions.assertNotNull(
+            action.getTemplatePresentation(),
+            "Action must stay usable after a failed compile"
         );
     }
 }
