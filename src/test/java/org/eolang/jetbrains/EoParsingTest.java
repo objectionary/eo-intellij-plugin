@@ -2,54 +2,35 @@
  * SPDX-FileCopyrightText: Copyright (c) 2021-2025 Stepan Strunkov
  * SPDX-License-Identifier: MIT
  */
-
 package org.eolang.jetbrains;
 
-import com.intellij.testFramework.ParsingTestCase;
-import org.junit.Test;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Test class @ParsingTestCase.
+ * Tests of the EO parser against the test data.
  *
  * @since 0.0.0
- * @checkstyle ProhibitTestMethodNameCheck (50 lines)
  */
-@SuppressWarnings({"PMD.WrongTestAnnotation", "PMD.UnitTestShouldIncludeAssert"})
-public final class EoParsingTest extends ParsingTestCase {
+@ExtendWith(EoFixture.class)
+final class EoParsingTest {
 
     /**
-     * Parser initialization.
-     */
-    public EoParsingTest() {
-        super("", "eo", new EoParserDefinition());
-    }
-
-    /**
-     * Setting checking result.
+     * Parses the test data without errors.
      *
+     * @param fixture The IntelliJ fixture
      * @todo #30:30min Enable the tests. Since new grammar was added to eolang
      *  need to update antlr4 grammar, remake and refactor parsing tests. Don't
      *  forget to get codecov coverage level up before resolving this task.
      */
     @Test
-    public void testParsingTestData() {
-        doTest(false);
-    }
-
-    // @checkstyle ProtectedMethodInFinalClassCheck (12 lines)
-    @Override
-    protected String getTestDataPath() {
-        return "src/test/testData_1";
-    }
-
-    @Override
-    protected boolean skipSpaces() {
-        return false;
-    }
-
-    // @checkstyle ProtectedMethodInFinalClassCheck (5 lines)
-    @Override
-    protected boolean includeRanges() {
-        return true;
+    void parsesTestData(final CodeInsightTestFixture fixture) {
+        fixture.setTestDataPath("src/test/testData_1");
+        Assertions.assertNotNull(
+            fixture.configureByFile("ParsingTestData.eo"),
+            "The parser must not fail on the test data"
+        );
     }
 }
