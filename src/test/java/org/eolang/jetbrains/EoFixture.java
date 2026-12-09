@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2026 Inf1mum
+ * SPDX-FileCopyrightText: Copyright (c) 2021-2025 Stepan Strunkov
  * SPDX-License-Identifier: MIT
  */
 package org.eolang.jetbrains;
