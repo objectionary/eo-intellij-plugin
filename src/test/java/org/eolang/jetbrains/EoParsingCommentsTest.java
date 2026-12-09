@@ -4,48 +4,30 @@
  */
 package org.eolang.jetbrains;
 
-import com.intellij.testFramework.ParsingTestCase;
-import org.junit.Test;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Test class @ParsingTestCase.
+ * Tests of the EO parser against the test data with comments.
  *
  * @since 0.0.0
- * @checkstyle ProhibitTestMethodNameCheck (50 lines)
  */
-@SuppressWarnings({"PMD.WrongTestAnnotation", "PMD.UnitTestShouldIncludeAssert"})
-public final class EoParsingCommentsTest extends ParsingTestCase {
+@ExtendWith(EoFixture.class)
+final class EoParsingCommentsTest {
 
     /**
-     * Parser initialization.
-     */
-    public EoParsingCommentsTest() {
-        super("", "eo", new EoParserDefinition());
-    }
-
-    /**
-     * Setting checking result.
+     * Parses the test data with comments without errors.
+     *
+     * @param fixture The IntelliJ fixture
      */
     @Test
-    public void testParsingTestData() {
-        this.doTest(false);
-    }
-
-    /*
-     * @checkstyle ProtectedMethodInFinalClassCheck (12 lines)
-     */
-    @Override
-    protected String getTestDataPath() {
-        return "src/test/testData_2";
-    }
-
-    @Override
-    protected boolean skipSpaces() {
-        return false;
-    }
-
-    @Override
-    protected boolean includeRanges() {
-        return true;
+    void parsesTestData(final CodeInsightTestFixture fixture) {
+        fixture.setTestDataPath("src/test/testData_2");
+        Assertions.assertNotNull(
+            fixture.configureByFile("ParsingTestData.eo"),
+            "The parser must not fail on the test data with comments"
+        );
     }
 }
