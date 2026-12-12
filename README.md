@@ -40,7 +40,7 @@ gradle qulice
 ```
 
 You will need [Gradle](https://gradle.org/guides/),
-[Maven](https://maven.apache.org/) and Java 14+ installed.
+[Maven](https://maven.apache.org/) and Java 17+ installed.
 
 ## Structure
 

@@ -26,6 +26,8 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(17)
     }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
 group 'antlr'
@@ -86,19 +88,6 @@ jacocoTestReport {
         csv.required = false
         xml.outputLocation = layout.buildDirectory.file("reports/jacoco/report.xml")
     }
-}
-
-
-
-
-compileJava {
-    sourceCompatibility = '1.8'
-    targetCompatibility = '1.8'
-}
-
-compileTestJava {
-    sourceCompatibility = '17'
-    targetCompatibility = '17'
 }
 
 intellijPlatform {
