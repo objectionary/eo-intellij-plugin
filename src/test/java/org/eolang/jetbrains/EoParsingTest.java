@@ -32,5 +32,6 @@ final class EoParsingTest {
             fixture.configureByFile("ParsingTestData.eo"),
             "The parser must not fail on the test data"
         );
+        EoParsingChecks.assertSaneParsing(fixture);
     }
 }
