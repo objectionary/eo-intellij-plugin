@@ -5,41 +5,86 @@
 package org.eolang.jetbrains;
 
 import com.intellij.codeInsight.generation.actions.CommentByLineCommentAction;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
-import org.junit.Test;
+import com.intellij.testFramework.fixtures.CodeInsightTestFixture;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Tests for {@link org.eolang.jetbrains.EoCommenter}.
  *
  * @since 0.0.5
- * @checkstyle ProhibitTestMethodNameCheck (50 lines)
  */
-@SuppressWarnings("PMD.WrongTestAnnotation")
-public final class EoCommenterTest extends BasePlatformTestCase {
+@ExtendWith(EoFixture.class)
+final class EoCommenterTest {
 
     /**
-     * Test addition and deletion of single-line comment.
+     * Adds a single-line comment to an uncommented line.
+     *
+     * @param fixture The IntelliJ fixture
      */
     @Test
-    public void testLineCommenter() {
-        myFixture.configureByText(EoFileType.INSTANCE, "<caret>[] > main");
+    void addsLineComment(final CodeInsightTestFixture fixture) {
+        fixture.configureByText(EoFileType.INSTANCE, "<caret>[] > main");
         final CommentByLineCommentAction action = new CommentByLineCommentAction();
-        action.actionPerformedImpl(getProject(), myFixture.getEditor());
-        myFixture.checkResult("#[] > main");
-        action.actionPerformedImpl(getProject(), myFixture.getEditor());
-        myFixture.checkResult("[] > main");
+        action.actionPerformedImpl(fixture.getProject(), fixture.getEditor());
+        Assertions.assertEquals(
+            "#[] > main",
+            fixture.getEditor().getDocument().getText(),
+            "The line must be commented"
+        );
     }
 
     /**
-     * Checks for the addition and removal of a single-line indented comment.
+     * Removes the comment added to a line, restoring it as it was.
+     *
+     * @param fixture The IntelliJ fixture
      */
     @Test
-    public void testLineWithIndentCommenter() {
-        myFixture.configureByText(EoFileType.INSTANCE, "  <caret>[] > main");
+    void removesLineComment(final CodeInsightTestFixture fixture) {
+        fixture.configureByText(EoFileType.INSTANCE, "<caret>[] > main");
         final CommentByLineCommentAction action = new CommentByLineCommentAction();
-        action.actionPerformedImpl(getProject(), myFixture.getEditor());
-        myFixture.checkResult("#  [] > main");
-        action.actionPerformedImpl(getProject(), myFixture.getEditor());
-        myFixture.checkResult("  [] > main");
+        action.actionPerformedImpl(fixture.getProject(), fixture.getEditor());
+        action.actionPerformedImpl(fixture.getProject(), fixture.getEditor());
+        Assertions.assertEquals(
+            "[] > main",
+            fixture.getEditor().getDocument().getText(),
+            "The comment must be removed"
+        );
+    }
+
+    /**
+     * Adds a single-line comment to an indented line.
+     *
+     * @param fixture The IntelliJ fixture
+     */
+    @Test
+    void addsCommentToIndentedLine(final CodeInsightTestFixture fixture) {
+        fixture.configureByText(EoFileType.INSTANCE, "  <caret>[] > main");
+        final CommentByLineCommentAction action = new CommentByLineCommentAction();
+        action.actionPerformedImpl(fixture.getProject(), fixture.getEditor());
+        Assertions.assertEquals(
+            "#  [] > main",
+            fixture.getEditor().getDocument().getText(),
+            "The indented line must be commented"
+        );
+    }
+
+    /**
+     * Removes the comment from an indented line, restoring it as it was.
+     *
+     * @param fixture The IntelliJ fixture
+     */
+    @Test
+    void removesCommentFromIndentedLine(final CodeInsightTestFixture fixture) {
+        fixture.configureByText(EoFileType.INSTANCE, "  <caret>[] > main");
+        final CommentByLineCommentAction action = new CommentByLineCommentAction();
+        action.actionPerformedImpl(fixture.getProject(), fixture.getEditor());
+        action.actionPerformedImpl(fixture.getProject(), fixture.getEditor());
+        Assertions.assertEquals(
+            "  [] > main",
+            fixture.getEditor().getDocument().getText(),
+            "The comment must be removed from the indented line"
+        );
     }
 }
