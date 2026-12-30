@@ -3,10 +3,6 @@
 buildscript {
     repositories {
         mavenCentral()
-        repositories {
-            maven { url "https://maven.pkg.jetbrains.space/public/p/kotlinx-html/maven/" }
-
-        }
     }
     dependencies {
     }
@@ -88,9 +84,6 @@ jacocoTestReport {
     }
 }
 
-
-
-
 compileJava {
     sourceCompatibility = '1.8'
     targetCompatibility = '1.8'
@@ -111,6 +104,74 @@ intellijPlatform {
     publishing {
         token = providers.environmentVariable('MARKETPLACE_TOKEN')
     }
+}
+
+tasks.register('verifyBytecodeCompatibility') {
+    group = 'verification'
+    description = 'Checks compiled bytecode against the compatibility policy from #81'
+    dependsOn tasks.named('classes'), tasks.named('testClasses'), tasks.named('patchPluginXml')
+    inputs.files(sourceSets.main.output.classesDirs)
+    inputs.files(sourceSets.test.output.classesDirs)
+    inputs.file(tasks.named('patchPluginXml').flatMap { it.outputFile })
+
+    doLast {
+        def expectedProductionMajor = 52
+        def expectedTestMajor = 61
+        def classMagic = 0xCAFEBABE as int
+        def majorOf = { File file ->
+            new DataInputStream(new BufferedInputStream(new FileInputStream(file))).withCloseable { stream ->
+                if (stream.readInt() != classMagic) {
+                    throw new GradleException("Not a Java class file: ${file}")
+                }
+                stream.skipBytes(2)
+                stream.readUnsignedShort()
+            }
+        }
+        def majorsIn = { dirs ->
+            def majors = new HashSet()
+            dirs.each { dir ->
+                fileTree(dir).matching { include '**/*.class' }.each { file ->
+                    majors.add(majorOf(file as File))
+                }
+            }
+            majors
+        }
+        def production = majorsIn(sourceSets.main.output.classesDirs)
+        if (production != [expectedProductionMajor] as Set) {
+            throw new GradleException(
+                "Production bytecode majors ${production} do not match the agreed Java 8 target" +
+                    " (major ${expectedProductionMajor})"
+            )
+        }
+        def tests = majorsIn(sourceSets.test.output.classesDirs)
+        if (tests != [expectedTestMajor] as Set) {
+            throw new GradleException(
+                "Test bytecode majors ${tests} do not match the agreed Java 17 target" +
+                    " (major ${expectedTestMajor})"
+            )
+        }
+        def descriptor = tasks.named('patchPluginXml').get().outputFile.get().asFile
+        if (!descriptor.exists()) {
+            throw new GradleException("Patched plugin descriptor is missing: ${descriptor}")
+        }
+        def pluginXml = new groovy.xml.XmlParser().parse(descriptor)
+        def sinceBuild = pluginXml.'idea-version'.'@since-build'
+        if (!sinceBuild) {
+            throw new GradleException("Plugin descriptor ${descriptor} does not declare a since-build")
+        }
+        def buildNumber = (sinceBuild =~ /(\d+)/)[0][1] as int
+        def minimumIdeJvmMajor = buildNumber < 203 ? 52 : (buildNumber < 222 ? 55 : 61)
+        if (expectedProductionMajor > minimumIdeJvmMajor) {
+            throw new GradleException(
+                "Production bytecode major ${expectedProductionMajor} exceeds the JVM floor" +
+                    " ${minimumIdeJvmMajor} of the minimum IDE ${sinceBuild} from the patched descriptor"
+            )
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'verifyBytecodeCompatibility'
 }
 
 test {
