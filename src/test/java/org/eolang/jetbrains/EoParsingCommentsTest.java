@@ -29,5 +29,7 @@ final class EoParsingCommentsTest {
             fixture.configureByFile("ParsingTestData.eo"),
             "The parser must not fail on the test data with comments"
         );
+        EoParsingChecks.assertSaneParsing(fixture);
+        EoParsingChecks.assertMatchesExpectedTree(fixture);
     }
 }
